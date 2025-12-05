@@ -230,15 +230,22 @@ async def create_gif(request: GifRequest):
             width = max(curr.width, nxt.width)
             height = max(curr.height, nxt.height)
 
-            # hand vertical position: near bottom (adjust to current height of the frame)
-            hand_y = height - int(hand_img.height * 1.1)  # slightly above bottom
+            # Create a blurred background from the next slide's image for a clean transition
+            next_img_base = images[idx + 1]
+            transition_bg = next_img_base.resize((width, height), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(15))
+
+            # hand vertical position: near bottom
+            hand_y = height - int(hand_img.height * 1.1)
 
             for offset in range(0, width + swipe_speed, swipe_speed):
-                f = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-                # paste current and next at top-left; if smaller, they occupy top area
-                f.paste(curr, (-offset, 0))
-                f.paste(nxt, (width - offset, 0))
+                # Create a fresh frame with the blurred background
+                f = transition_bg.copy()
 
+                # Paste current and next slides
+                f.paste(curr, (-offset, 0), curr)
+                f.paste(nxt, (width - offset, 0), nxt)
+
+                # Paste hand icon
                 hand_x = width - hand_img.width - 10 - offset
                 if hand_x > -hand_img.width:
                     f.paste(hand_img, (hand_x, hand_y), hand_img)
